@@ -13,14 +13,14 @@ Actividad formativa de PFY2202, Experiencia 3, Semana 7, Forma B. El proyecto co
 
 ## Instalación y ejecución
 
-Se utiliza Node.js 24 y npm. En la raíz del proyecto:
+Se requiere Node.js 24 y npm. Las pruebas E2E usan Google Chrome. Desde la raíz del proyecto, se instalan las dependencias según el lockfile y se arranca el servidor de desarrollo.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Para compilar y abrir la vista previa de producción:
+Los siguientes comandos compilan y sirven la vista previa de producción.
 
 ```sh
 npm run build
@@ -42,7 +42,15 @@ npm run lint
 npm run format:check
 ```
 
-La línea base de Semana 6 consta de 30 pruebas en siete suites de Jest y 14 pruebas heredadas en cuatro suites de Node Test Runner. La cobertura de referencia es la siguiente.
+La validación final aprobó **53/53 pruebas**.
+
+| Ejecutor         | Resultado |
+| ---------------- | --------: |
+| Jest con RTL     |     30/30 |
+| Node Test Runner |     14/14 |
+| Cypress          |       9/9 |
+
+La cobertura global de Jest coincide con la línea base de Semana 6.
 
 | Métrica    | Cobertura |
 | ---------- | --------: |
@@ -55,7 +63,17 @@ Se mide todo el código JavaScript y JSX de `src/`. Jest exige un 90 % global de
 
 ## Pruebas E2E de producción
 
-La suite de Cypress cubre nueve pruebas en cuatro specs. Verifica el catálogo, las ofertas, el acceso directo y la recarga, los estados vacíos, la recuperación de rutas, la navegación con teclado y el arranque del Service Worker. Vite Preview sirve la compilación en Chrome y MSW responde al catálogo REST y a las consultas GraphQL.
+Cypress 16.4.0 carga cuatro especificaciones desde `cypress/e2e/` mediante `cypress.config.js`. La suite verifica el catálogo, las ofertas, el acceso directo y la recarga, los estados vacíos, la recuperación de rutas, la navegación con teclado y el arranque del Service Worker. Vite Preview sirve la compilación y MSW responde al catálogo REST y a las consultas GraphQL.
+
+Tras `npm ci`, se puede asegurar la disponibilidad del binario de Cypress y verificarlo con estos comandos.
+
+```sh
+npm exec -- cypress install
+npm exec -- cypress verify
+npm exec -- cypress version
+```
+
+El primer comando siguiente compila, inicia Vite Preview, ejecuta Cypress en Chrome en modo headless y detiene el servidor. El segundo ejecuta el pipeline completo, que incluye Node Test Runner, Jest con cobertura, ESLint, Prettier, compilación y Cypress.
 
 ```sh
 npm run test:e2e:preview
@@ -66,4 +84,4 @@ El puerto predeterminado es `4173`. Para cambiarlo se usa `E2E_PORT`. Con una vi
 
 `npm run test:e2e:dist` ejecuta las pruebas contra una compilación existente. El workflow manual de GitHub Actions usa este comando para validar el mismo `dist/` que se empaqueta para GitHub Pages.
 
-El estado de instalación y los resultados se detallan en el [informe de Semana 7](docs/validacion-semana-7.md). La [validación de Semana 6](docs/validacion-semana-6.md) conserva el historial técnico.
+La matriz y las evidencias se detallan en el [informe técnico de Semana 7](docs/validacion-semana-7.md). La [validación de Semana 6](docs/validacion-semana-6.md) conserva el historial técnico.
