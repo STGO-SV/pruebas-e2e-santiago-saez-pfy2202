@@ -1,0 +1,92 @@
+name: Diagnóstico E2E en Linux
+
+on:
+  workflow_dispatch:
+    inputs:
+      experimento:
+        description: Experimento (referencias ejecuta D01 y D05 en jobs independientes)
+        type: choice
+        default: referencias
+        options: [referencias, D01, D02, D03, D04, D05, D06]
+      referencia_d06:
+        description: Escenario que reprodujo el fallo, solo para D06
+        type: choice
+        default: sin-seleccionar
+        options: [sin-seleccionar, D01, D02, D03, D04, D05]
+      observar:
+        description: Registrar actividad de la red y del iframe mediante CDP
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostico:
+    name: ${{ matrix.id }} · observar=${{ inputs.observar }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        id: ${{ fromJSON(inputs.experimento == 'referencias' && '["D01","D05"]' || format('["{0}"]', inputs.experimento)) }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      DIAGNOSTICO_E2E_DIR: ${{ runner.temp }}/diagnostico-e2e
+      EXPERIMENTO: ${{ matrix.id }}
+      REFERENCIA_D06: ${{ inputs.referencia_d06 }}
+      OBSERVAR: ${{ inputs.observar }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - name: Registrar referencia y entorno
+        run: |
+          mkdir -p "$DIAGNOSTICO_E2E_DIR"
+          {
+            printf 'Experimento=%s D06=%s observación=%s\n' "$EXPERIMENTO" "$REFERENCIA_D06" "$OBSERVAR"
+            printf 'Referencia original=a5c038974ca9101c4ae87d1134aaaa93da55917b\n'
+            printf 'HEAD=%s\n' "$(git rev-parse HEAD)"
+            printf 'Imagen=%s versión=%s\n' "${ImageOS:-desconocida}" "${ImageVersion:-desconocida}"
+            cat /etc/os-release
+            node --version
+            npm --version
+            google-chrome --version
+          } | tee "$DIAGNOSTICO_E2E_DIR/entorno.log"
+      - name: Instalar dependencias y verificar Cypress
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
+        run: |
+          npm ci 2>&1 | tee "$DIAGNOSTICO_E2E_DIR/npm-ci.log"
+          {
+            env -u CYPRESS_INSTALL_BINARY npm exec -- cypress install
+            npm exec -- cypress verify
+            npm exec -- cypress version
+          } 2>&1 | tee "$DIAGNOSTICO_E2E_DIR/cypress-version.log"
+      - name: Compilar el aplicativo
+        run: npm run build 2>&1 | tee "$DIAGNOSTICO_E2E_DIR/build.log"
+      - name: Ejecutar ${{ matrix.id }}
+        timeout-minutes: 9
+        run: |
+          args=("$EXPERIMENTO")
+          if [[ "$EXPERIMENTO" == D06 ]]; then args+=("$REFERENCIA_D06"); fi
+          if [[ "$OBSERVAR" == true ]]; then args+=(--observar); fi
+          node scripts/diagnostico-e2e.mjs "${args[@]}" 2>&1 | tee "$DIAGNOSTICO_E2E_DIR/cypress.log"
+          if [[ ! -s "$DIAGNOSTICO_E2E_DIR/resultado.json" ]]; then
+            echo 'Cypress finalizó sin entregar el resultado del experimento.'
+            exit 1
+          fi
+      - name: Conservar evidencias de ${{ matrix.id }}
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: diagnostico-${{ matrix.id }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.DIAGNOSTICO_E2E_DIR }}/
+          if-no-files-found: warn
+          retention-days: 7
