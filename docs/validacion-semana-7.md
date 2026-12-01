@@ -31,17 +31,17 @@ El HTML compilado apunta al JavaScript y CSS bajo la subruta de Semana 7. Ambos 
 
 ## Infraestructura y estado de Cypress
 
-| Comprobación                       | Resultado                                                                                                                                                                |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Procesos                           | Git, Node.js, npm y los comandos de comprobación local se ejecutaron en el entorno de trabajo.                                                                           |
-| Resolución de `registry.npmjs.org` | `Resolve-DnsName` devolvió acceso denegado. `npm ping` y `npm view cypress` devolvieron `ENOTFOUND`.                                                                     |
-| Caché npm                          | La caché aislada devolvió `ENOTCACHED`. Se instaló la línea base desde la caché local de Windows. La instalación de Cypress devolvió `ENOTCACHED` también con esa caché. |
-| Servidor de binarios               | La solicitud al endpoint de Cypress para Windows x64 falló por resolución de `download.cypress.io`.                                                                      |
-| Caché de binarios                  | No se encontró el directorio predeterminado de caché de Cypress, ni se detectó `CYPRESS_CACHE_FOLDER`.                                                                   |
-| HTTP local                         | Tanto el servidor de control de Node como Vite Preview iniciaron en 127.0.0.1. Las peticiones HTTP de comprobación devolvieron `EACCES`.                                 |
-| Navegadores instalados             | Chrome `158.0.8127.38`, Edge `158.0.4370.45` y Firefox `159.0` se detectaron por sus ejecutables. Su arranque mediante Cypress está pendiente.                           |
+| Comprobación                       | Resultado                                                                                                                                                                                                                                                                     |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Procesos                           | Git, Node.js, npm y los comandos de comprobación local se ejecutaron en el entorno de trabajo.                                                                                                                                                                                |
+| Resolución de `registry.npmjs.org` | `Resolve-DnsName` devolvió acceso denegado. `npm ping` y `npm view cypress` devolvieron `ENOTFOUND`.                                                                                                                                                                          |
+| Caché npm                          | La caché aislada devolvió `ENOTCACHED`. Se instaló la línea base desde la caché local de Windows. Cypress devolvió `ENOTCACHED` durante el intento inicial. La instalación posterior quedó registrada en el manifiesto y en el lockfile.                                      |
+| Servidor de binarios               | La solicitud al endpoint de Cypress para Windows x64 falló por resolución de `download.cypress.io`.                                                                                                                                                                           |
+| Caché de binarios                  | La búsqueda inicial no encontró el binario. Tras la instalación, la caché de Windows contiene Cypress 16.4.0.                                                                                                                                                                 |
+| HTTP local                         | Tanto el servidor de control de Node como Vite Preview iniciaron en 127.0.0.1. Las peticiones HTTP de comprobación devolvieron `EACCES`. El reintento de `test:e2e:preview` desde este entorno volvió a fallar al conectar con el puerto 4173, antes de iniciar el navegador. |
+| Navegadores instalados             | Chrome `158.0.8127.38`, Edge `158.0.4370.45` y Firefox `159.0` se detectaron por sus ejecutables. La configuración del proyecto selecciona Chrome para las pruebas E2E.                                                                                                       |
 
-Se seleccionó Cypress **16.4.0**. La versión fue publicada el 25 de noviembre de 2026 y la rama 16 admite Node.js 24 y Windows 11 x64. La compatibilidad documental está verificada. La instalación del paquete npm, la descarga y verificación del ejecutable, y el arranque efectivo con Chrome requieren comprobarse en PowerShell directo. Se conservó la coherencia del manifiesto npm y el lockfile hasta que npm pueda resolver la dependencia de desarrollo. [Requisitos oficiales](https://docs.cypress.io/app/get-started/install-cypress) · [Historial de versiones](https://docs.cypress.io/app/references/changelog#16-4-0)
+Se seleccionó Cypress **16.4.0**. La versión fue publicada el 25 de noviembre de 2026 y la rama 16 admite Node.js 24 y Windows 11 x64. La compatibilidad documental está verificada. Se confirmó Cypress `16.4.0` como dependencia de desarrollo fijada en `package.json` y `package-lock.json`, tanto instalada en `node_modules` como en el binario de la caché de Windows. El comando `cypress version` informó además Electron `43.8.4` y Node.js integrado `24.22.1`. El lockfile de Cypress añadió 137 rutas de dependencias y conservó las versiones y rutas heredadas. [Requisitos oficiales](https://docs.cypress.io/app/get-started/install-cypress) · [Historial de versiones](https://docs.cypress.io/app/references/changelog#16-4-0)
 
 ## Configuración y prueba de humo
 
@@ -49,13 +49,13 @@ Se seleccionó Cypress **16.4.0**. La versión fue publicada el 25 de noviembre 
 
 `npm run test:e2e:preview` compila con Vite y usa su API de Preview en `127.0.0.1`, puerto `4173` por defecto y configurable con `E2E_PORT`. La ejecución comprueba la respuesta HTTP de la subruta con un límite de cinco segundos, ejecuta Cypress en Chrome headless y cierra el servidor al finalizar. También se prepararon `test:e2e` para un servidor activo, `test:e2e:open` para modo interactivo y `test:quality` para la validación completa.
 
-`entorno.cy.js` corresponde a **E2E-01**. El recorrido abre Inicio bajo la subruta de producción, comprueba la hoja de estilos y el Service Worker activo en el alcance esperado, muestra los tres destinos, abre `#/destinos/cusco`, valida «Andes del Sol» y «Posada del Valle» en sus respectivas secciones y vuelve al catálogo. La ejecución headless y la interactiva están pendientes. Hay una prueba definida y cero ejecuciones de Cypress registradas. Duración, navegador efectivo, advertencias y capturas quedan pendientes.
+`entorno.cy.js` corresponde a **E2E-01**. El recorrido abre Inicio bajo la subruta de producción, comprueba la hoja de estilos y el Service Worker activo en el alcance esperado, muestra los tres destinos, abre `#/destinos/cusco`, valida «Andes del Sol» y «Posada del Valle» en sus respectivas secciones y vuelve al catálogo. El usuario confirmó que todos los specs pasaron en su ejecución local. El repositorio contiene un spec con una única prueba, E2E-01. El modo de ejecución, la versión efectiva del navegador, la duración, las advertencias y los conteos de tráfico no se registraron en el resultado compartido.
 
 ## Interoperabilidad Cypress–MSW e incidente de Semana 6
 
-El spec escucha `GET api/destinos` y `POST api/graphql` mediante `cy.intercept()` sin sustituir las respuestas, y registra en la terminal los conteos observados después del recorrido. Las aserciones verifican datos visibles en pantalla y el worker activo. Según la documentación, una respuesta producida por el Service Worker puede quedarse dentro del navegador y quedar fuera del alcance de `cy.intercept()`. El resultado experimental para ambas rutas está pendiente. [Documentación de `cy.intercept()` y Service Workers](https://docs.cypress.io/api/commands/intercept#cyintercept-and-service-worker-responses)
+El spec escucha `GET api/destinos` y `POST api/graphql` mediante `cy.intercept()` sin sustituir las respuestas, y registra en la terminal los conteos observados después del recorrido. Las aserciones verifican datos visibles en pantalla y el worker activo. Según la documentación, una respuesta producida por el Service Worker puede quedarse dentro del navegador y quedar fuera del alcance de `cy.intercept()`. Los conteos experimentales para ambas rutas requieren la salida de la terminal de una ejecución local. El resultado aprobado confirma las aserciones sobre el worker activo, su alcance y los datos renderizados. [Documentación de `cy.intercept()` y Service Workers](https://docs.cypress.io/api/commands/intercept#cyintercept-and-service-worker-responses)
 
-Para investigar `TypeError: Failed to fetch` en `passthrough()` y `getResponse()`, se debe preservar el registro de Console y Network de Chrome. Probar con un registro de MSW limpio, recargar Inicio con el worker activo, navegar Cusco → catálogo → Torres del Paine → catálogo → Cusco, y recargar la ficha con el fragmento directo. Si aparece el error, registrar hora, URL, tipo de recurso, iniciador, estado o motivo de cancelación, y si el fallo afectó el renderizado. Revisar por separado el documento, JS/CSS, API y solicitudes canceladas. La observación en navegador quedó bloqueada por la infraestructura de esta ejecución. El script generado del worker y los controladores de producción se conservaron.
+Para investigar `TypeError: Failed to fetch` en `passthrough()` y `getResponse()`, se debe preservar el registro de Console y Network de Chrome. Probar con un registro de MSW limpio, recargar Inicio con el worker activo, navegar Cusco → catálogo → Torres del Paine → catálogo → Cusco, y recargar la ficha con el fragmento directo. Si aparece el error, registrar hora, URL, tipo de recurso, iniciador, estado o motivo de cancelación, y si el fallo afectó el renderizado. Revisar por separado el documento, JS/CSS, API y solicitudes canceladas. La reproducción específica del incidente queda pendiente de una inspección de Console y Network. El script generado del worker y los controladores de producción se conservaron.
 
 Para un escenario negativo determinístico en Fase 2, evaluar `worker.use()` con un handler de un solo uso y `resetHandlers()` al terminar. Ya existe un precedente en `scripts/escenarios-navegador.js` para el servidor de desarrollo. La ejecución contra Preview requerirá definir cómo exponer ese control en una compilación de pruebas sin incorporarlo al artefacto de publicación.
 
@@ -76,7 +76,7 @@ La primera ampliación debería cubrir E2E-02, E2E-03 y E2E-04 para alcanzar cua
 
 ## Comandos para PowerShell directo
 
-Ejecutar cada etapa en orden y conservar la salida para distinguir instalación npm, descarga del binario, verificación y arranque del navegador.
+Para repetir las comprobaciones en Windows, ejecutar cada etapa en orden y conservar la salida. Cypress ya figura en el lockfile, por lo que una copia limpia usa `npm ci`.
 
 ```powershell
 Set-Location 'C:\Dev\Duoc\DFEII\pruebas-e2e-santiago-saez-pfy2202'
@@ -85,13 +85,7 @@ npm ping
 npm view cypress@16.4.0 version engines
 curl.exe -IL 'https://download.cypress.io/desktop/16.4.0?platform=win32&arch=x64'
 
-$env:CYPRESS_INSTALL_BINARY = '0'
-try {
-  npm install --save-dev --save-exact cypress@16.4.0
-  if ($LASTEXITCODE -ne 0) { throw 'Falló la instalación del paquete npm.' }
-} finally {
-  Remove-Item Env:CYPRESS_INSTALL_BINARY
-}
+npm ci
 
 npx cypress install
 npx cypress version
