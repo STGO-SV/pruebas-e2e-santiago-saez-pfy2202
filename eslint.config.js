@@ -6,7 +6,12 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 import globals from 'globals'
 
 export default defineConfig([
-  globalIgnores(['dist', 'coverage', 'public/mockServiceWorker.js']),
+  globalIgnores([
+    'dist',
+    'coverage',
+    'public/mockServiceWorker.js',
+    'cypress/{screenshots,videos,downloads}',
+  ]),
   js.configs.recommended,
   {
     files: ['src/**/*.{js,jsx}', 'scripts/**/*.js'],
@@ -17,7 +22,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['tests/**/*.js', '*.config.js'],
+    files: ['tests/**/*.js', '*.config.js', 'scripts/ejecutar-e2e.js'],
     languageOptions: { globals: globals.node },
   },
   {
@@ -25,6 +30,18 @@ export default defineConfig([
     languageOptions: {
       globals: { ...globals.browser, ...globals.jest },
       parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+  },
+  {
+    files: ['cypress/**/*.js'],
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+        ...globals.mocha,
+        cy: 'readonly',
+        Cypress: 'readonly',
+        expect: 'readonly',
+      },
     },
   },
   prettier,

@@ -2,7 +2,7 @@
 
 Latitud Sur es una aplicación de catálogo turístico. Permite explorar destinos de Sudamérica, consultar sus actividades y revisar ofertas de vuelos y hoteles con un filtro de disponibilidad. El catálogo y las ofertas utilizan datos simulados.
 
-Actividad formativa de PFY2202, Experiencia 3, Semana 6, Forma B. Se conserva el código productivo de [Latitud Sur, Semana 5](https://github.com/STGO-SV/viajes-santiago-saez-pfy2202/tree/4ec59368021c1fd62603f60bae0464ad2fd455ed).
+Actividad formativa de PFY2202, Experiencia 3, Semana 7, Forma B. El proyecto continúa el trabajo de [Latitud Sur, Semana 6](https://github.com/STGO-SV/pruebas-unitarias-santiago-saez-pfy2202/tree/71c82073557c1fd3c6fe939fc7898a91a0f67688).
 
 ## Arquitectura e integraciones
 
@@ -27,7 +27,7 @@ npm run build
 npm run preview
 ```
 
-El servidor de desarrollo utiliza la ruta raíz. La vista previa de producción utiliza `/pruebas-unitarias-santiago-saez-pfy2202/`.
+El servidor de desarrollo utiliza la ruta raíz. La vista previa de producción utiliza `/pruebas-e2e-santiago-saez-pfy2202/`.
 
 ## Pruebas y cobertura
 
@@ -42,7 +42,7 @@ npm run lint
 npm run format:check
 ```
 
-Se aprobaron **44 de 44 pruebas**. Las siete suites Jest suman 30 pruebas y las suites heredadas, 14. ESLint, Prettier, la compilación y la instalación desde una copia limpia con `npm ci --offline` también se verificaron.
+La línea base de Semana 6 consta de 30 pruebas en siete suites de Jest y 14 pruebas heredadas en cuatro suites de Node Test Runner. La cobertura de referencia es la siguiente.
 
 | Métrica    | Cobertura |
 | ---------- | --------: |
@@ -51,6 +51,17 @@ Se aprobaron **44 de 44 pruebas**. Las siete suites Jest suman 30 pruebas y las 
 | Líneas     |   97,84 % |
 | Ramas      |   97,50 % |
 
-Se mide todo el código JavaScript y JSX de `src/`. Los informes HTML y JSON se generan en `coverage/`.
+Se mide todo el código JavaScript y JSX de `src/`. Jest exige un 90 % global de sentencias, funciones y líneas. Los informes HTML y JSON se generan en `coverage/`.
 
-La matriz de escenarios, la cobertura por archivo y la verificación de producción en Chrome se documentan en el [informe técnico de validación](docs/validacion-semana-6.md).
+## Prueba E2E de producción
+
+La prueba de humo recorre Inicio, el catálogo y la ficha de Cusco en Chrome. Vite Preview sirve la compilación y el Service Worker de MSW responde al catálogo REST y a la consulta GraphQL.
+
+```sh
+npm run test:e2e:preview
+npm run test:quality
+```
+
+El puerto predeterminado es `4173`. Para cambiarlo se usa `E2E_PORT`. Con una vista previa activa en el mismo puerto, `npm run test:e2e` ejecuta Cypress en modo headless y `npm run test:e2e:open` abre el modo interactivo.
+
+El estado de instalación y los resultados se detallan en el [informe de Semana 7](docs/validacion-semana-7.md). La [validación de Semana 6](docs/validacion-semana-6.md) conserva el historial técnico.

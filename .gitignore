@@ -1,6 +1,9 @@
 node_modules/
 dist/
 coverage/
+cypress/screenshots/
+cypress/videos/
+cypress/downloads/
 playwright-report/
 test-results/
 evidencias-internas/

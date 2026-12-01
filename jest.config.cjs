@@ -24,6 +24,6 @@ module.exports = {
   collectCoverageFrom: ['src/**/*.{js,jsx}'],
   coverageReporters: ['text', 'json', 'json-summary', 'html'],
   coverageThreshold: {
-    global: { statements: 51, functions: 51, lines: 51 },
+    global: { statements: 90, functions: 90, lines: 90 },
   },
 }

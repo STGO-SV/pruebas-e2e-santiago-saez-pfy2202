@@ -1,5 +1,8 @@
 dist/
 coverage/
+cypress/screenshots/
+cypress/videos/
+cypress/downloads/
 package-lock.json
 public/mockServiceWorker.js
 evidencias-internas/
