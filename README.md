@@ -53,9 +53,9 @@ La línea base de Semana 6 consta de 30 pruebas en siete suites de Jest y 14 pru
 
 Se mide todo el código JavaScript y JSX de `src/`. Jest exige un 90 % global de sentencias, funciones y líneas. Los informes HTML y JSON se generan en `coverage/`.
 
-## Prueba E2E de producción
+## Pruebas E2E de producción
 
-La prueba de humo recorre Inicio, el catálogo y la ficha de Cusco en Chrome. Vite Preview sirve la compilación y el Service Worker de MSW responde al catálogo REST y a la consulta GraphQL.
+La suite de Cypress cubre nueve pruebas en cuatro specs. Verifica el catálogo, las ofertas, el acceso directo y la recarga, los estados vacíos, la recuperación de rutas, la navegación con teclado y el arranque del Service Worker. Vite Preview sirve la compilación en Chrome y MSW responde al catálogo REST y a las consultas GraphQL.
 
 ```sh
 npm run test:e2e:preview
@@ -63,5 +63,7 @@ npm run test:quality
 ```
 
 El puerto predeterminado es `4173`. Para cambiarlo se usa `E2E_PORT`. Con una vista previa activa en el mismo puerto, `npm run test:e2e` ejecuta Cypress en modo headless y `npm run test:e2e:open` abre el modo interactivo.
+
+`npm run test:e2e:dist` ejecuta las pruebas contra una compilación existente. El workflow manual de GitHub Actions usa este comando para validar el mismo `dist/` que se empaqueta para GitHub Pages.
 
 El estado de instalación y los resultados se detallan en el [informe de Semana 7](docs/validacion-semana-7.md). La [validación de Semana 6](docs/validacion-semana-6.md) conserva el historial técnico.

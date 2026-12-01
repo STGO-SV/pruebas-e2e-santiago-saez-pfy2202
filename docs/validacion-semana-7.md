@@ -59,24 +59,85 @@ Para investigar `TypeError: Failed to fetch` en `passthrough()` y `getResponse()
 
 Para un escenario negativo determinístico en Fase 2, evaluar `worker.use()` con un handler de un solo uso y `resetHandlers()` al terminar. Ya existe un precedente en `scripts/escenarios-navegador.js` para el servidor de desarrollo. La ejecución contra Preview requerirá definir cómo exponer ese control en una compilación de pruebas sin incorporarlo al artefacto de publicación.
 
-## Matriz preliminar de Fase 2
+## Fase 2. Suite E2E e integración continua
 
-| ID     | Escenario                                        | Evidencia prevista                                                                                                                                      |
-| ------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E2E-01 | Descubrimiento de destinos y consulta de ofertas | Prueba de humo implementada. Valida catálogo, ficha de Cusco y regreso.                                                                                 |
-| E2E-02 | Filtrado reversible por disponibilidad           | En Torres del Paine, ocultar ofertas agotadas y recuperarlas al desmarcar el filtro.                                                                    |
-| E2E-03 | Acceso directo a Cusco y recarga                 | Abrir el fragmento directo y comprobar que la ficha y sus ofertas se renderizan después de recargar.                                                    |
-| E2E-04 | Navegación entre destinos                        | Ir de Cusco a Torres del Paine y comprobar las ofertas propias de cada ficha.                                                                           |
-| E2E-05 | Estados vacíos en Bariloche                      | Verificar vuelos vacíos al entrar y hoteles vacíos al aplicar el filtro de disponibilidad.                                                              |
-| E2E-06 | Destino inexistente, ruta 404 y recuperación     | Verificar por separado una ficha inexistente y una ruta de interfaz desconocida, con recuperación mediante navegación.                                  |
-| E2E-07 | Teclado y gestión del foco                       | Activar el acceso al contenido con el teclado y verificar el foco después de navegar.                                                                   |
-| E2E-08 | Arranque de producción y Service Worker          | Comprobar el alcance del worker y la carga de recursos en un perfil limpio y tras recargar. La prueba de humo ya cubre el alcance y la hoja de estilos. |
+La fase parte de `7096d28` en `main`. Se verificaron Cypress `16.4.0` como paquete y binario, Electron `43.8.4`, Node.js integrado `24.22.1`, y los ejecutables de Chrome `158.0.8127.38`, Edge `158.0.4370.45` y Firefox `159.0` en Windows. Los scripts seleccionan Chrome. La instalación y las versiones de las dependencias del proyecto se conservaron. La confirmación de Fase 1 corresponde a `npm run test:e2e:preview` ejecutado desde PowerShell directo.
 
-La primera ampliación debería cubrir E2E-02, E2E-03 y E2E-04 para alcanzar cuatro flujos junto con E2E-01. Bariloche tiene una oferta de hotel agotada y ningún vuelo en los datos simulados, por lo que el estado vacío de hoteles se comprueba con el filtro aplicado.
+### Matriz implementada
+
+| ID     | Spec               | Evidencia de la prueba                                                                                                                                |
+| ------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E2E-01 | `entorno.cy.js`    | Inicio, catálogo, vuelos y hoteles de Cusco, y regreso. Conserva el diagnóstico pasivo de `cy.intercept()`.                                           |
+| E2E-02 | `ofertas.cy.js`    | Torres del Paine conserva las ofertas disponibles, oculta las agotadas y las restaura al desactivar el filtro.                                        |
+| E2E-03 | `navegacion.cy.js` | El enlace directo de Cusco conserva subruta, fragmento, vuelo con USD 280 y hotel con PEN 240 al recargar.                                            |
+| E2E-04 | `navegacion.cy.js` | El catálogo enlaza a Torres del Paine, Cusco y Bariloche. La lista completa de ofertas corresponde a su ficha incluso al regresar a Torres del Paine. |
+| E2E-05 | `ofertas.cy.js`    | Bariloche informa que carece de vuelos, muestra un hotel agotado y expone los dos estados vacíos al aplicar el filtro.                                |
+| E2E-06 | `navegacion.cy.js` | Dos pruebas comprueban la recuperación a Inicio desde la página 404 y al catálogo desde una ficha inexistente.                                        |
+| E2E-07 | `navegacion.cy.js` | Tab y Enter activan el salto al contenido y la navegación. Se verifica el foco sobre `main` y el estado `aria-current`.                               |
+| E2E-08 | `arranque.cy.js`   | Arranque sin registro previo, montaje de React, activación y alcance de MSW, navegación, recarga y datos de Cusco.                                    |
+
+Se definieron **9 pruebas en 4 specs**. Cada prueba parte de una visita explícita y comprueba resultados de la interfaz con las aserciones reintentables de Cypress. E2E-08 usa el protocolo de DevTools de Chrome para limpiar exclusivamente los registros de Service Worker del origen de pruebas. Al empezar la visita, comprueba de forma explícita que no haya controlador ni registro. Después comprueba el script, el alcance y el estado del worker antes y después de recargar. [Cypress y el protocolo de DevTools](https://github.com/cypress-io/cypress/discussions/26221) · [Storage.clearDataForOrigin](https://chromedevtools.github.io/devtools-protocol/tot/Storage/#method-clearDataForOrigin)
+
+| Spec               | Pruebas definidas | Resultado disponible                                                                                   |
+| ------------------ | ----------------: | ------------------------------------------------------------------------------------------------------ |
+| `entorno.cy.js`    |                 1 | 1/1 en PowerShell directo según la confirmación de Fase 1. Duración y conteos de tráfico sin registro. |
+| `navegacion.cy.js` |                 5 | Sin ejecución en navegador registrada en Fase 2.                                                       |
+| `ofertas.cy.js`    |                 2 | Sin ejecución en navegador registrada en Fase 2.                                                       |
+| `arranque.cy.js`   |                 1 | Sin ejecución en navegador registrada en Fase 2.                                                       |
+
+### Integración continua
+
+El workflow `pages.yml` conserva `workflow_dispatch`. Usa Ubuntu 24.04 y Node.js 24. La instalación con `npm ci` precede a la instalación y verificación explícitas del binario de Cypress. Los pasos registran las versiones de Cypress y Chrome. A continuación se ejecutan Node Test Runner, Jest con cobertura, ESLint, Prettier y un único build. `npm run test:e2e:dist` sirve ese build con Vite Preview y ejecuta Cypress en Chrome. Si Cypress falla, se guardan las capturas que se hayan generado como artefacto de diagnóstico. El artefacto de Pages se empaqueta tras superar las verificaciones y el job de despliegue depende del de compilación y solo se habilita en `main`.
+
+Se conservaron `checkout@v6` y `setup-node@v6`. `configure-pages@v6` y `deploy-pages@v5` actualizan el runtime de las acciones de Pages a Node.js 24. `upload-pages-artifact@v5` usa `upload-artifact@v7`, que se usa también para las capturas. La imagen de Ubuntu documenta la disponibilidad de Chrome. [Imagen Ubuntu 24.04](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md) · [configure-pages](https://github.com/actions/configure-pages/releases/tag/v6.0.0) · [deploy-pages](https://github.com/actions/deploy-pages/releases/tag/v5.0.0) · [upload-pages-artifact](https://github.com/actions/upload-pages-artifact/releases/tag/v5.0.0)
+
+### Interoperabilidad e incidencias
+
+E2E-01 instrumenta las solicitudes que Cypress puede observar. Las fichas y el catálogo usan los handlers de MSW y la suite principal verifica los datos renderizados. No se obtuvieron nuevos conteos ni trazas de navegador en esta fase. E2E-03, E2E-04 y E2E-08 cubren recarga, enlace directo, visitas repetidas y registro inicial para observar el incidente transitorio cuando se ejecute la suite. La recuperación de errores REST y GraphQL y el descarte de respuestas tardías siguen cubiertos por las pruebas heredadas. Probar una inyección determinística de fallos en el navegador requiere un mecanismo de control de MSW disponible en la compilación de pruebas.
+
+### Resultados de Fase 2 en el entorno de trabajo
+
+| Comando                           | Resultado medido                                                                                                                                |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run test:legacy`             | 14/14 aprobadas en 6,97 s.                                                                                                                      |
+| `npm test`                        | 30/30 aprobadas en siete suites. Jest informó 13,634 s.                                                                                         |
+| `npm run test:coverage`           | 30/30 aprobadas. Jest informó 15,992 s. Los cuatro porcentajes de cobertura coinciden con la línea base.                                        |
+| `npm run lint`                    | Aprobado, sin errores ni advertencias.                                                                                                          |
+| `npm run format:check`            | Aprobado.                                                                                                                                       |
+| `npm run test:e2e:preview`        | Vite compiló en 479 ms. El proceso terminó en 5,49 s con `EACCES` al conectar a `127.0.0.1:4173`, antes de iniciar Chrome.                      |
+| `npm run test:quality`            | Las pruebas heredadas, cobertura, ESLint, Prettier y build pasaron. El paso E2E se detuvo por el mismo `EACCES`. El comando terminó en 35,78 s. |
+| `git diff --check` y `git status` | Diff válido. Los cambios se limitaron al workflow, los scripts npm, las pruebas E2E nuevas, el README y este informe.                           |
+
+Tras cada fallo de la conexión HTTP, una nueva escucha TCP confirmó que Vite Preview había liberado el puerto. Se obtuvo el mismo `EACCES` con `test:e2e:dist` desde el puerto alternativo 4174, cuyo cierre también se verificó. Las dos compilaciones mantuvieron la advertencia por el módulo de MSW de 520,95 kB. La validación estática del YAML confirmó el único disparador manual, el orden de los pasos, la compilación única, la entrega de `dist/` y la dependencia del job de despliegue. Quedan por verificar la estabilidad de la suite completa en Chrome y la ejecución en el runner Linux de GitHub.
+
+### Correspondencia preliminar con la pauta
+
+| Criterio                        | Evidencia                                                                                                                                              |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Jest y React Testing Library    | 30 pruebas en siete suites que verifican componentes, interacciones, navegación e integración REST y GraphQL.                                          |
+| Cobertura                       | 96,77 % de sentencias, 94,44 % de funciones y 97,84 % de líneas. Se supera el 90 % requerido para logro completo en las tres métricas. Ramas: 97,50 %. |
+| Uso de Cypress y escenarios E2E | 9 pruebas implementadas, sobre el mínimo de 4. La ejecución aprobada de la prueba de humo está documentada. Resta comprobar los demás casos en Chrome. |
 
 ## Comandos para PowerShell directo
 
-Para repetir las comprobaciones en Windows, ejecutar cada etapa en orden y conservar la salida. Cypress ya figura en el lockfile, por lo que una copia limpia usa `npm ci`.
+En el proyecto ya instalado, ejecutar primero la validación completa y luego repetir Cypress con otro puerto para usar un origen separado. La segunda ejecución reutiliza `dist/`. Conservar ambas salidas para registrar el navegador, los resultados por spec, los tiempos y los conteos de `cy.intercept()`.
+
+```powershell
+Set-Location 'C:\Dev\Duoc\DFEII\pruebas-e2e-santiago-saez-pfy2202'
+npm run test:quality
+if ($LASTEXITCODE -ne 0) { throw 'Falló la validación completa.' }
+
+$puertoE2eAnterior = $env:E2E_PORT
+try {
+  $env:E2E_PORT = '4174'
+  npm run test:e2e:dist
+  if ($LASTEXITCODE -ne 0) { throw 'Falló la segunda ejecución de Cypress.' }
+} finally {
+  $env:E2E_PORT = $puertoE2eAnterior
+}
+```
+
+Para diagnosticar la instalación en una copia limpia, ejecutar en orden y conservar la salida. Cypress ya figura en el lockfile.
 
 ```powershell
 Set-Location 'C:\Dev\Duoc\DFEII\pruebas-e2e-santiago-saez-pfy2202'

@@ -15,27 +15,45 @@ jobs:
     permissions:
       contents: read
       pages: read
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
           cache: npm
-      - uses: actions/configure-pages@v5
       - run: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
+      - name: Instalar y verificar Cypress
+        run: |
+          npm exec -- cypress install
+          npm exec -- cypress verify
+          npm exec -- cypress version
+          google-chrome --version
       - run: npm run test:legacy
       - run: npm run test:coverage
       - run: npm run lint
       - run: npm run format:check
       - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
+      - name: Ejecutar Cypress contra dist
+        id: cypress
+        run: npm run test:e2e:dist
+      - name: Guardar capturas de fallos de Cypress
+        if: ${{ failure() && steps.cypress.outcome == 'failure' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: cypress-screenshots
+          path: cypress/screenshots/
+          if-no-files-found: ignore
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
   deploy:
     needs: build
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       pages: write
       id-token: write
@@ -43,5 +61,5 @@ jobs:
       name: github-pages
       url: ${{ steps.publicacion.outputs.page_url }}
     steps:
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@v5
         id: publicacion
