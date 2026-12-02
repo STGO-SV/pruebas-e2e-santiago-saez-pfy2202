@@ -34,11 +34,15 @@ jobs:
       run:
         shell: bash
     env:
-      DIAGNOSTICO_E2E_DIR: ${{ runner.temp }}/diagnostico-e2e
       EXPERIMENTO: ${{ matrix.id }}
       REFERENCIA_D06: ${{ inputs.referencia_d06 }}
       OBSERVAR: ${{ inputs.observar }}
     steps:
+      - name: Inicializar directorio de diagnóstico
+        run: |
+          directorio="$RUNNER_TEMP/diagnostico-e2e"
+          mkdir -p "$directorio"
+          printf 'DIAGNOSTICO_E2E_DIR=%s\n' "$directorio" >> "$GITHUB_ENV"
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
@@ -48,7 +52,6 @@ jobs:
           cache: npm
       - name: Registrar referencia y entorno
         run: |
-          mkdir -p "$DIAGNOSTICO_E2E_DIR"
           {
             printf 'Experimento=%s D06=%s observación=%s\n' "$EXPERIMENTO" "$REFERENCIA_D06" "$OBSERVAR"
             printf 'Referencia original=a5c038974ca9101c4ae87d1134aaaa93da55917b\n'
